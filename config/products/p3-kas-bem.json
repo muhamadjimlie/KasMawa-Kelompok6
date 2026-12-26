@@ -1,0 +1,9 @@
+{
+  "product": "Kas BEM",
+  "organization": { "name": "BEM", "code": "BEM", "openingBalance": 200000 },
+  "features": {
+    "monthlyBudget": false,
+    "dashboard": ["SUMMARY_CARDS"],
+    "export": ["PDF"]
+  }
+}

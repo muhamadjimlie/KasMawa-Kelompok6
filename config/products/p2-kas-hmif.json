@@ -1,0 +1,10 @@
+{
+  "product": "Kas HMIF",
+  "organization": { "name": "HMIF", "code": "HMIF", "openingBalance": 500000 },
+  "features": {
+    "monthlyBudget": true,
+    "dashboard": ["SUMMARY_CARDS", "CHARTS"],
+    "export": []
+  },
+  "monthlyBudget": { "limit": 1000000 }
+}

@@ -1,0 +1,10 @@
+{
+  "product": "Kas Uji C2",
+  "organization": { "name": "Uji", "code": "UJI", "openingBalance": 100000 },
+  "features": {
+    "monthlyBudget": true,
+    "dashboard": ["SUMMARY_CARDS"],
+    "export": []
+  },
+  "monthlyBudget": { "limit": 1000000 }
+}

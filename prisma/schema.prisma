@@ -1,0 +1,112 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Peran {
+  BENDAHARA
+  KETUA
+  ANGGOTA
+}
+
+enum SumberPemasukan {
+  IURAN
+  SPONSOR
+  DANUS
+  LAINNYA
+}
+
+model Organisasi {
+  id          BigInt        @id @default(autoincrement())
+  nama        String        @db.VarChar(120)
+  kode        String        @unique @db.VarChar(30)
+  saldoAwal   BigInt        @db.BigInt
+  akun        Akun[]
+  anggota     Anggota[]
+  pemasukan   Pemasukan[]
+  pengeluaran Pengeluaran[]
+
+  @@map("Organisasi")
+}
+
+model Akun {
+  id           BigInt     @id @default(autoincrement())
+  email        String     @unique @db.VarChar(160)
+  passwordHash String     @db.Text
+  peran        Peran
+  organisasiId BigInt
+  organisasi   Organisasi @relation(fields: [organisasiId], references: [id], onDelete: Restrict)
+  sesi         Sesi[]
+
+  @@index([organisasiId])
+  @@map("Akun")
+}
+
+model Sesi {
+  id        String   @id @db.Char(64)
+  akunId    BigInt
+  akun      Akun     @relation(fields: [akunId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  expiresAt DateTime @db.Timestamptz(3)
+
+  @@index([akunId])
+  @@index([expiresAt])
+  @@map("Sesi")
+}
+
+model Anggota {
+  id           BigInt        @id @default(autoincrement())
+  nim          String        @unique @db.VarChar(40)
+  namaAnggota  String        @db.VarChar(120)
+  jabatan      String        @db.VarChar(80)
+  aktif        Boolean       @default(true)
+  organisasiId BigInt
+  organisasi   Organisasi    @relation(fields: [organisasiId], references: [id], onDelete: Restrict)
+  pemasukan    Pemasukan[]
+  pengeluaran  Pengeluaran[]
+
+  @@index([aktif])
+  @@index([namaAnggota])
+  @@index([organisasiId])
+  @@map("Anggota")
+}
+
+model Pemasukan {
+  id               BigInt           @id @default(autoincrement())
+  nomorPemasukan   String           @unique @db.VarChar(30)
+  tanggalPemasukan DateTime         @db.Date
+  jumlahPemasukan  BigInt           @db.BigInt
+  sumber           SumberPemasukan
+  keterangan       String?          @db.Text
+  anggotaId        BigInt?
+  anggota          Anggota?         @relation(fields: [anggotaId], references: [id], onDelete: Restrict)
+  organisasiId     BigInt
+  organisasi       Organisasi       @relation(fields: [organisasiId], references: [id], onDelete: Restrict)
+
+  @@index([tanggalPemasukan])
+  @@index([sumber])
+  @@index([anggotaId])
+  @@index([organisasiId, tanggalPemasukan])
+  @@map("Pemasukan")
+}
+
+model Pengeluaran {
+  id                 BigInt     @id @default(autoincrement())
+  nomorPengeluaran   String     @unique @db.VarChar(30)
+  tanggalPengeluaran DateTime  @db.Date
+  jumlahPengeluaran  BigInt     @db.BigInt
+  keperluan          String     @db.Text
+  anggotaId          BigInt
+  anggota            Anggota    @relation(fields: [anggotaId], references: [id], onDelete: Restrict)
+  organisasiId       BigInt
+  organisasi         Organisasi @relation(fields: [organisasiId], references: [id], onDelete: Restrict)
+
+  @@index([tanggalPengeluaran])
+  @@index([anggotaId])
+  @@index([organisasiId, tanggalPengeluaran])
+  @@map("Pengeluaran")
+}

@@ -1,0 +1,5 @@
+{
+  "product": "Kas Uji C1",
+  "organization": { "name": "Uji", "code": "UJI", "openingBalance": 100000 },
+  "features": { "monthlyBudget": false, "dashboard": [], "export": ["PDF"] }
+}
