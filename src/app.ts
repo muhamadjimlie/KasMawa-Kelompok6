@@ -19,9 +19,11 @@ import { createReportsRouter } from './modules/core/reports.routes.js';
 
 export function createApp(
   config: ProductConfig,
-  features: FeatureRegistry = buildFeatureRegistry(config),
+  features?: FeatureRegistry,
   repos: Repositories = createRepositories(createPrismaClient()),
 ): Express {
+  const featureModules = features ?? buildFeatureRegistry(config, repos);
+  const budgetPolicy = featureModules.get('monthlyBudget')?.budgetPolicy;
   const app = express();
   app.disable('x-powered-by');
   app.use(cookieParser());
@@ -33,9 +35,9 @@ export function createApp(
   app.use('/api', createOrganizationRouter(repos));
   app.use('/api', createMembersRouter(config, repos));
   app.use('/api', createIncomesRouter(config, repos));
-  app.use('/api', createExpensesRouter(config, repos));
+  app.use('/api', createExpensesRouter(config, repos, budgetPolicy));
   app.use('/api', createReportsRouter(config, repos));
-  for (const module of features.values()) app.use('/api', module.routes);
+  for (const module of featureModules.values()) app.use('/api', module.routes);
 
   // SPA (bila sudah dibangun ke dist/web): satu origin dengan API agar cookie sesi bekerja.
   const webDist = fileURLToPath(new URL('../dist/web', import.meta.url));

@@ -1,15 +1,22 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { AuthProvider } from './auth/AuthContext';
+import { AuthProvider, useAuth } from './auth/AuthContext';
 import { BootScreen, RequireAuth, RequireBendahara, RequireMenu } from './components/RouteGuards';
 import { Shell } from './components/Shell';
 import { AccountSettingsPage } from './pages/AccountSettingsPage';
+import { BudgetPage } from './pages/BudgetPage';
+import { DashboardPage } from './pages/DashboardPage';
 import { ExpensesPage } from './pages/ExpensesPage';
 import { IncomesPage } from './pages/IncomesPage';
 import { LoginPage } from './pages/LoginPage';
 import { MembersPage } from './pages/MembersPage';
 import { ReportsPage } from './pages/ReportsPage';
-import { PlaceholderPage } from './pages/PlaceholderPage';
 import { ResetPasswordPage } from './pages/ResetPasswordPage';
+
+function HomeRedirect() {
+  const { config } = useAuth();
+  const target = config?.menus.includes('DASHBOARD') ? '/dashboard' : '/members';
+  return <Navigate to={target} replace />;
+}
 
 export function App() {
   return (
@@ -20,7 +27,7 @@ export function App() {
             <Route path="/login" element={<LoginPage />} />
             <Route element={<RequireAuth />}>
               <Route element={<Shell />}>
-                <Route index element={<Navigate to="/members" replace />} />
+                <Route index element={<HomeRedirect />} />
                 <Route element={<RequireMenu menu="DATA_ANGGOTA" />}>
                   <Route path="/members" element={<MembersPage />} />
                 </Route>
@@ -39,14 +46,12 @@ export function App() {
                     <Route path="/account/reset" element={<ResetPasswordPage />} />
                   </Route>
                 </Route>
-                <Route
-                  path="/dashboard"
-                  element={<PlaceholderPage title="Dashboard" phase="Fase 4" />}
-                />
-                <Route
-                  path="/budget"
-                  element={<PlaceholderPage title="Anggaran Bulanan" phase="Fase 5" />}
-                />
+                <Route element={<RequireMenu menu="DASHBOARD" />}>
+                  <Route path="/dashboard" element={<DashboardPage />} />
+                </Route>
+                <Route element={<RequireMenu menu="ANGGARAN_BULANAN" />}>
+                  <Route path="/budget" element={<BudgetPage />} />
+                </Route>
                 <Route path="*" element={<Navigate to="/members" replace />} />
               </Route>
             </Route>

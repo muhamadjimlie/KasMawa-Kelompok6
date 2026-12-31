@@ -1,5 +1,13 @@
 {
   "product": "Kas HMTI",
-  "organization": { "name": "HMTI", "code": "HMTI", "openingBalance": 300000 },
-  "features": { "monthlyBudget": false, "dashboard": [], "export": [] }
+  "organization": {
+    "name": "HMTI",
+    "code": "HMTI",
+    "openingBalance": 300000
+  },
+  "features": {
+    "monthlyBudget": false,
+    "dashboard": ["SUMMARY_CARDS", "CHARTS"],
+    "export": []
+  }
 }

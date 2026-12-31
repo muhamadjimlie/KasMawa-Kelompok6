@@ -6,6 +6,7 @@ import { ApiError } from '../../errors/api-error.js';
 import { createRequireAuth } from '../../middleware/require-auth.js';
 import { requireFeature } from '../../middleware/require-feature.js';
 import { requireRole } from '../../middleware/require-role.js';
+import type { BudgetPolicy } from '../../services/budget-policy.js';
 import {
   createExpense,
   deleteExpense,
@@ -42,7 +43,11 @@ const ExpensePatchSchema = ExpenseBodySchema.partial()
   .strict()
   .refine((v) => Object.keys(v).length > 0, { message: 'Minimal satu field harus diisi' });
 
-export function createExpensesRouter(config: ProductConfig, repos: Repositories): Router {
+export function createExpensesRouter(
+  config: ProductConfig,
+  repos: Repositories,
+  budgetPolicy?: BudgetPolicy,
+): Router {
   const router = Router();
   const requireAuth = createRequireAuth(repos.auth);
   const feature = requireFeature(config, 'Pengeluaran');
@@ -80,7 +85,7 @@ export function createExpensesRouter(config: ProductConfig, repos: Repositories)
           parsed.error.issues[0]?.message ?? 'Data pengeluaran tidak valid',
         );
       }
-      const created = await createExpense(parsed.data, repos);
+      const created = await createExpense(parsed.data, repos, budgetPolicy);
       res.status(201).json(created);
     } catch (err) {
       next(err);
@@ -99,7 +104,7 @@ export function createExpensesRouter(config: ProductConfig, repos: Repositories)
           parsed.error.issues[0]?.message ?? 'Data pengeluaran tidak valid',
         );
       }
-      const updated = await updateExpense(BigInt(id.data), parsed.data, repos);
+      const updated = await updateExpense(BigInt(id.data), parsed.data, repos, budgetPolicy);
       res.status(200).json(updated);
     } catch (err) {
       next(err);

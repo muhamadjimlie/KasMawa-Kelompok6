@@ -105,6 +105,35 @@ export interface MonthlyReport {
   transaksi: ReportRow[];
 }
 
+export interface DashboardSummary {
+  saldoKas: number;
+  pemasukanBulanIni: number;
+  pengeluaranBulanIni: number;
+  jumlahAnggotaAktif: number;
+}
+
+export interface BudgetUsage {
+  batas: number;
+  terpakai: number;
+  sisa: number;
+}
+
+export interface MonthlyBudget extends BudgetUsage {
+  bulan: string;
+}
+
+export interface CashflowPoint {
+  bulan: string;
+  pemasukan: number;
+  pengeluaran: number;
+}
+
+export interface CashflowResponse {
+  months: number;
+  series: CashflowPoint[];
+  anggaran?: BudgetUsage;
+}
+
 export const MENU_META: Record<MenuKey, { label: string; path: string }> = {
   DASHBOARD: { label: 'Dashboard', path: '/dashboard' },
   DATA_ANGGOTA: { label: 'Data Anggota', path: '/members' },

@@ -163,7 +163,7 @@ flowchart TB
     MOD --> DB
 ```
 
-**Kontrak antar-modul (NFR-09):** setiap modul opsional mengekspor satu objek `FeatureModule { key, routes, menu, migrations? }` yang didaftarkan ke aplikasi hanya bila fiturnya aktif pada konfigurasi. Modul inti **tidak mengimpor** modul opsional. Satu-satunya titik integrasi lintas modul: layanan `Pengeluaran` memanggil `BudgetPolicy` (dari `modules/monthly-budget`) sebelum menulis transaksi bila `Anggaran Bulanan` aktif; `modules/dashboard` dan `modules/export` hanya membaca layanan `LaporanKas`.
+**Kontrak antar-modul (NFR-09):** setiap modul opsional mengekspor satu objek `FeatureModule { key, routes, menu, migrations?, budgetPolicy? }` yang didaftarkan ke aplikasi hanya bila fiturnya aktif pada konfigurasi. Modul inti **tidak mengimpor** modul opsional. Satu-satunya titik integrasi lintas modul: `app.ts` menyuntikkan `budgetPolicy` dari `modules/monthly-budget` ke router `Pengeluaran` sehingga layanan `Pengeluaran` memanggil `BudgetPolicy` sebelum menulis transaksi bila `Anggaran Bulanan` aktif; `modules/dashboard` dan `modules/export` hanya membaca layanan `LaporanKas`.
 
 ### 4.3 View runtime & alur kunci
 | Alur | Aktor | Ringkasan | Rujukan |
@@ -810,6 +810,7 @@ Panduan disajikan sebagai **langkah bernomor + tabel elemen form per peran**, ta
 | Tanggal | Bab | Perubahan | Rujukan SRS | Peninjau |
 |---|---|---|---|---|
 | 2026-12-26 | seluruh §1–§12 | Inisialisasi kerangka dan penetapan seluruh keputusan teknis | seluruh SRS | Dosen PO (review pada iterasi 1) |
+| 2026-12-31 | §4.2, §5, §6.3, §7.2, §11.3 | Mencatat implementasi Fase 4–5: filter Laporan Kas & Kartu Ringkasan, Grafik arus kas (Recharts), modul Anggaran Bulanan + `BudgetPolicy` (disuntikkan lewat `FeatureModule.budgetPolicy`), rilis P2; validasi `typecheck`, `lint`, uji backend/SPA, cakupan, build, dan konfigurasi P1–P3 lulus | FR-LAP-01–04, FR-DSH-01–03, FR-ANG-01–03, NFR-09 | — |
 
 ---
 
