@@ -1,21 +1,44 @@
-﻿import { useCallback, useEffect, useState } from 'react';
+﻿import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { apiFetch, errorMessage } from '../api';
 import { currentMonth, formatRupiah } from '../format';
-import type { MonthlyReport } from '../types';
+import type { Member, MonthlyReport, Paged, SumberPemasukan } from '../types';
+
+const SUMBER_OPTIONS: SumberPemasukan[] = ['IURAN', 'SPONSOR', 'DANUS', 'LAINNYA'];
+
+interface ReportFilters {
+  q: string;
+  jenis: '' | 'PEMASUKAN' | 'PENGELUARAN';
+  sumber: '' | SumberPemasukan;
+  anggotaId: string;
+}
+
+const EMPTY_FILTERS: ReportFilters = { q: '', jenis: '', sumber: '', anggotaId: '' };
 
 export function ReportsPage() {
   const [month, setMonth] = useState(currentMonth());
+  const [filters, setFilters] = useState<ReportFilters>(EMPTY_FILTERS);
+  const [applied, setApplied] = useState<ReportFilters>(EMPTY_FILTERS);
+  const [members, setMembers] = useState<Member[]>([]);
   const [report, setReport] = useState<MonthlyReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    void apiFetch<Paged<Member>>('/members?pageSize=200')
+      .then((res) => setMembers(res.data))
+      .catch(() => setMembers([]));
+  }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await apiFetch<MonthlyReport>(
-        `/reports/monthly?month=${encodeURIComponent(month)}`,
-      );
+      const params = new URLSearchParams({ month });
+      if (applied.q) params.set('q', applied.q);
+      if (applied.jenis) params.set('jenis', applied.jenis);
+      if (applied.sumber) params.set('sumber', applied.sumber);
+      if (applied.anggotaId) params.set('anggotaId', applied.anggotaId);
+      const res = await apiFetch<MonthlyReport>(`/reports/monthly?${params.toString()}`);
       setReport(res);
     } catch (err) {
       setError(errorMessage(err));
@@ -23,11 +46,31 @@ export function ReportsPage() {
     } finally {
       setLoading(false);
     }
-  }, [month]);
+  }, [month, applied]);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  function applyFilters(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const next: ReportFilters = {
+      q: filters.q.trim(),
+      jenis: filters.jenis,
+      sumber: filters.sumber,
+      anggotaId: filters.anggotaId,
+    };
+    if (
+      next.q === applied.q &&
+      next.jenis === applied.jenis &&
+      next.sumber === applied.sumber &&
+      next.anggotaId === applied.anggotaId
+    ) {
+      void load();
+    } else {
+      setApplied(next);
+    }
+  }
 
   return (
     <div className="space-y-4">
@@ -38,7 +81,10 @@ export function ReportsPage() {
         </p>
       </div>
 
-      <div className="rounded-lg border border-slate-300 bg-white p-4 shadow-sm">
+      <form
+        onSubmit={applyFilters}
+        className="rounded-lg border border-slate-300 bg-white p-4 shadow-sm"
+      >
         <div className="flex flex-wrap items-end gap-3">
           <div className="space-y-1">
             <label htmlFor="rep-month" className="block text-sm font-medium text-slate-800">
@@ -52,15 +98,85 @@ export function ReportsPage() {
               className="rounded-md border border-slate-400 bg-white px-3 py-2 text-base text-slate-900"
             />
           </div>
+          <div className="space-y-1">
+            <label htmlFor="rep-q" className="block text-sm font-medium text-slate-800">
+              Cari keterangan
+            </label>
+            <input
+              id="rep-q"
+              type="search"
+              value={filters.q}
+              onChange={(e) => setFilters({ ...filters, q: e.target.value })}
+              className="rounded-md border border-slate-400 bg-white px-3 py-2 text-base text-slate-900"
+            />
+          </div>
+          <div className="space-y-1">
+            <label htmlFor="rep-jenis" className="block text-sm font-medium text-slate-800">
+              Jenis transaksi
+            </label>
+            <select
+              id="rep-jenis"
+              value={filters.jenis}
+              onChange={(e) =>
+                setFilters({ ...filters, jenis: e.target.value as ReportFilters['jenis'] })
+              }
+              className="rounded-md border border-slate-400 bg-white px-3 py-2 text-base text-slate-900"
+            >
+              <option value="">Semua jenis</option>
+              <option value="PEMASUKAN">Pemasukan</option>
+              <option value="PENGELUARAN">Pengeluaran</option>
+            </select>
+          </div>
+          <div className="space-y-1">
+            <label htmlFor="rep-sumber" className="block text-sm font-medium text-slate-800">
+              Sumber pemasukan
+            </label>
+            <select
+              id="rep-sumber"
+              value={filters.sumber}
+              onChange={(e) =>
+                setFilters({ ...filters, sumber: e.target.value as ReportFilters['sumber'] })
+              }
+              className="rounded-md border border-slate-400 bg-white px-3 py-2 text-base text-slate-900"
+            >
+              <option value="">Semua sumber</option>
+              {SUMBER_OPTIONS.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="space-y-1">
+            <label htmlFor="rep-anggota" className="block text-sm font-medium text-slate-800">
+              Anggota
+            </label>
+            <select
+              id="rep-anggota"
+              value={filters.anggotaId}
+              onChange={(e) => setFilters({ ...filters, anggotaId: e.target.value })}
+              className="rounded-md border border-slate-400 bg-white px-3 py-2 text-base text-slate-900"
+            >
+              <option value="">Semua anggota</option>
+              {members.map((m) => (
+                <option key={m.id} value={String(m.id)}>
+                  {m.namaAnggota}
+                </option>
+              ))}
+            </select>
+          </div>
           <button
-            type="button"
-            onClick={() => void load()}
+            type="submit"
             className="rounded-md bg-slate-800 px-4 py-2 text-sm font-medium text-white hover:bg-slate-900"
           >
             Tampilkan
           </button>
         </div>
-      </div>
+        <p className="mt-2 text-xs text-slate-600">
+          Filter hanya menyaring daftar transaksi; angka rekap dan rincian per sumber tetap dihitung
+          untuk seluruh bulan.
+        </p>
+      </form>
 
       {error && (
         <p

@@ -1,5 +1,6 @@
 ﻿import type { ExpenseFilter, ExpenseRepository, Repositories } from '../db/repositories.js';
 import { ApiError } from '../errors/api-error.js';
+import type { BudgetPolicy } from './budget-policy.js';
 import type { TxClient } from './transaction-service.js';
 import {
   TX_OPTIONS,
@@ -69,6 +70,7 @@ export async function listExpenses(
 export async function createExpense(
   input: ExpenseInput,
   repos: Repositories,
+  budgetPolicy?: BudgetPolicy,
 ): Promise<{ id: number; nomorPengeluaran: string; saldoKas: number }> {
   assertPositiveAmount(input.jumlahPengeluaran);
   if (!input.keperluan.trim()) throw new ApiError(400, 'VALIDATION_ERROR', 'Keperluan wajib diisi');
@@ -79,6 +81,7 @@ export async function createExpense(
     const saldoKas = await lockedSaldoKas(tx);
     const jumlah = BigInt(input.jumlahPengeluaran);
     if (jumlah > saldoKas) throw new ApiError(400, 'INSUFFICIENT_BALANCE', 'Saldo kas tidak cukup');
+    if (budgetPolicy) await budgetPolicy.assertCanSpend(tx, { tanggal, jumlah });
     const anggotaId = await ensureMember(tx, input.anggotaId);
     const created = await tx.pengeluaran.create({
       data: {
@@ -102,6 +105,7 @@ export async function updateExpense(
   id: bigint,
   input: ExpenseUpdateInput,
   repos: Repositories,
+  budgetPolicy?: BudgetPolicy,
 ): Promise<ExpenseDTO & { saldoKas: number }> {
   if (Object.keys(input).length === 0) {
     throw new ApiError(400, 'VALIDATION_ERROR', 'Minimal satu field harus diisi');
@@ -119,9 +123,19 @@ export async function updateExpense(
     if (!existing) throw new ApiError(404, 'NOT_FOUND', 'Pengeluaran tidak ditemukan');
 
     const nextJumlah = BigInt(input.jumlahPengeluaran ?? Number(existing.jumlahPengeluaran));
+    const nextTanggal = input.tanggalPengeluaran
+      ? parseDateOnly(input.tanggalPengeluaran, 'tanggalPengeluaran')
+      : existing.tanggalPengeluaran;
     const saldoKas = await lockedSaldoKas(tx);
     const saldoBaru = saldoKas + existing.jumlahPengeluaran - nextJumlah;
     if (saldoBaru < 0n) throw new ApiError(400, 'INSUFFICIENT_BALANCE', 'Saldo kas tidak cukup');
+    if (budgetPolicy) {
+      await budgetPolicy.assertCanSpend(tx, {
+        tanggal: nextTanggal,
+        jumlah: nextJumlah,
+        excludeId: id,
+      });
+    }
 
     const anggotaId =
       input.anggotaId === undefined ? existing.anggotaId : await ensureMember(tx, input.anggotaId);
@@ -129,9 +143,7 @@ export async function updateExpense(
     const updated = await tx.pengeluaran.update({
       where: { id },
       data: {
-        ...(input.tanggalPengeluaran
-          ? { tanggalPengeluaran: parseDateOnly(input.tanggalPengeluaran, 'tanggalPengeluaran') }
-          : {}),
+        tanggalPengeluaran: nextTanggal,
         ...(input.jumlahPengeluaran !== undefined ? { jumlahPengeluaran: nextJumlah } : {}),
         ...(input.keperluan !== undefined ? { keperluan: input.keperluan.trim() } : {}),
         ...(input.anggotaId !== undefined ? { anggotaId } : {}),

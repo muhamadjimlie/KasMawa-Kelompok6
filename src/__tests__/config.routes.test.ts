@@ -67,6 +67,7 @@ describe('GET /api/config & skeleton Fase 1', () => {
     ]);
 
     expect((await request(createApp(p3, features)).get('/api/dashboard/summary')).status).toBe(200);
-    expect((await request(createApp(p3)).get('/api/dashboard/summary')).status).toBe(404);
+    // Tanpa registri kustom, modul Dashboard P3 terpasang lewat buildFeatureRegistry (butuh sesi).
+    expect((await request(createApp(p3)).get('/api/dashboard/summary')).status).toBe(401);
   });
 });
