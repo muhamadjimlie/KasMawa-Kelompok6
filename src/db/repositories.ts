@@ -1,4 +1,15 @@
-import type { Akun, Anggota, Organisasi, Peran, PrismaClient, Sesi } from '@prisma/client';
+﻿import type {
+  Akun,
+  Anggota,
+  Organisasi,
+  Pemasukan,
+  Pengeluaran,
+  Peran,
+  Prisma,
+  PrismaClient,
+  Sesi,
+  SumberPemasukan,
+} from '@prisma/client';
 
 export interface AuthRepository {
   findOrganisasi(): Promise<Organisasi | null>;
@@ -43,13 +54,61 @@ export interface MemberRepository {
   ): Promise<Anggota>;
 }
 
+export interface IncomeFilter {
+  month?: string;
+  sumber?: SumberPemasukan;
+  anggotaId?: bigint;
+  q?: string;
+  page: number;
+  pageSize: number;
+}
+
+export type IncomeWithMember = Pemasukan & { anggota: Pick<Anggota, 'id' | 'namaAnggota'> | null };
+
+export interface IncomeRepository {
+  findMany(filter: IncomeFilter): Promise<{ data: IncomeWithMember[]; total: number }>;
+  findById(id: bigint): Promise<IncomeWithMember | null>;
+}
+
+export interface ExpenseFilter {
+  month?: string;
+  anggotaId?: bigint;
+  q?: string;
+  page: number;
+  pageSize: number;
+}
+
+export type ExpenseWithMember = Pengeluaran & { anggota: Pick<Anggota, 'id' | 'namaAnggota'> };
+
+export interface ExpenseRepository {
+  findMany(filter: ExpenseFilter): Promise<{ data: ExpenseWithMember[]; total: number }>;
+  findById(id: bigint): Promise<ExpenseWithMember | null>;
+}
+
 export interface Repositories {
   auth: AuthRepository;
   members: MemberRepository;
+  incomes: IncomeRepository;
+  expenses: ExpenseRepository;
+  client: PrismaClient;
+}
+
+function monthRange(month: string): { gte: Date; lt: Date } {
+  const parts = month.split('-').map(Number);
+  const y = parts[0];
+  const m = parts[1];
+  if (y === undefined || m === undefined) {
+    return { gte: new Date(0), lt: new Date(0) };
+  }
+  return {
+    gte: new Date(Date.UTC(y, m - 1, 1)),
+    lt: new Date(Date.UTC(y, m, 1)),
+  };
 }
 
 export function createRepositories(client: PrismaClient): Repositories {
   return {
+    client,
     auth: {
       findOrganisasi: () => client.organisasi.findFirst({ where: {} }),
       findAkunByEmail: (email) => client.akun.findUnique({ where: { email } }),
@@ -94,6 +153,57 @@ export function createRepositories(client: PrismaClient): Repositories {
       findByNim: (nim) => client.anggota.findUnique({ where: { nim } }),
       create: (data) => client.anggota.create({ data }),
       update: (id, data) => client.anggota.update({ where: { id }, data }),
+    },
+    incomes: {
+      findMany: async ({ month, sumber, anggotaId, q, page, pageSize }) => {
+        const where: Prisma.PemasukanWhereInput = {
+          ...(month ? { tanggalPemasukan: monthRange(month) } : {}),
+          ...(sumber ? { sumber } : {}),
+          ...(anggotaId ? { anggotaId } : {}),
+          ...(q ? { keterangan: { contains: q, mode: 'insensitive' } } : {}),
+        };
+        const [data, total] = await Promise.all([
+          client.pemasukan.findMany({
+            where,
+            include: { anggota: { select: { id: true, namaAnggota: true } } },
+            orderBy: [{ tanggalPemasukan: 'desc' }, { id: 'desc' }],
+            skip: (page - 1) * pageSize,
+            take: pageSize,
+          }),
+          client.pemasukan.count({ where }),
+        ]);
+        return { data, total };
+      },
+      findById: (id) =>
+        client.pemasukan.findUnique({
+          where: { id },
+          include: { anggota: { select: { id: true, namaAnggota: true } } },
+        }),
+    },
+    expenses: {
+      findMany: async ({ month, anggotaId, q, page, pageSize }) => {
+        const where: Prisma.PengeluaranWhereInput = {
+          ...(month ? { tanggalPengeluaran: monthRange(month) } : {}),
+          ...(anggotaId ? { anggotaId } : {}),
+          ...(q ? { keperluan: { contains: q, mode: 'insensitive' } } : {}),
+        };
+        const [data, total] = await Promise.all([
+          client.pengeluaran.findMany({
+            where,
+            include: { anggota: { select: { id: true, namaAnggota: true } } },
+            orderBy: [{ tanggalPengeluaran: 'desc' }, { id: 'desc' }],
+            skip: (page - 1) * pageSize,
+            take: pageSize,
+          }),
+          client.pengeluaran.count({ where }),
+        ]);
+        return { data, total };
+      },
+      findById: (id) =>
+        client.pengeluaran.findUnique({
+          where: { id },
+          include: { anggota: { select: { id: true, namaAnggota: true } } },
+        }),
     },
   };
 }

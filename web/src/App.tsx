@@ -3,8 +3,11 @@ import { AuthProvider } from './auth/AuthContext';
 import { BootScreen, RequireAuth, RequireBendahara, RequireMenu } from './components/RouteGuards';
 import { Shell } from './components/Shell';
 import { AccountSettingsPage } from './pages/AccountSettingsPage';
+import { ExpensesPage } from './pages/ExpensesPage';
+import { IncomesPage } from './pages/IncomesPage';
 import { LoginPage } from './pages/LoginPage';
 import { MembersPage } from './pages/MembersPage';
+import { ReportsPage } from './pages/ReportsPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
 import { ResetPasswordPage } from './pages/ResetPasswordPage';
 
@@ -21,42 +24,29 @@ export function App() {
                 <Route element={<RequireMenu menu="DATA_ANGGOTA" />}>
                   <Route path="/members" element={<MembersPage />} />
                 </Route>
+                <Route element={<RequireMenu menu="PEMASUKAN" />}>
+                  <Route path="/incomes" element={<IncomesPage />} />
+                </Route>
+                <Route element={<RequireMenu menu="PENGELUARAN" />}>
+                  <Route path="/expenses" element={<ExpensesPage />} />
+                </Route>
+                <Route element={<RequireMenu menu="LAPORAN_KAS" />}>
+                  <Route path="/reports" element={<ReportsPage />} />
+                </Route>
                 <Route element={<RequireMenu menu="PENGATURAN_AKUN" />}>
                   <Route path="/account" element={<AccountSettingsPage />} />
                   <Route element={<RequireBendahara />}>
                     <Route path="/account/reset" element={<ResetPasswordPage />} />
                   </Route>
                 </Route>
-                <Route element={<RequireMenu menu="PEMASUKAN" />}>
-                  <Route
-                    path="/incomes"
-                    element={<PlaceholderPage title="Pemasukan" phase="Fase 3" />}
-                  />
-                </Route>
-                <Route element={<RequireMenu menu="PENGELUARAN" />}>
-                  <Route
-                    path="/expenses"
-                    element={<PlaceholderPage title="Pengeluaran" phase="Fase 3" />}
-                  />
-                </Route>
-                <Route element={<RequireMenu menu="LAPORAN_KAS" />}>
-                  <Route
-                    path="/reports"
-                    element={<PlaceholderPage title="Laporan Kas" phase="Fase 3" />}
-                  />
-                </Route>
-                <Route element={<RequireMenu menu="DASHBOARD" />}>
-                  <Route
-                    path="/dashboard"
-                    element={<PlaceholderPage title="Dashboard" phase="Fase 4" />}
-                  />
-                </Route>
-                <Route element={<RequireMenu menu="ANGGARAN_BULANAN" />}>
-                  <Route
-                    path="/budget"
-                    element={<PlaceholderPage title="Anggaran Bulanan" phase="Fase 5" />}
-                  />
-                </Route>
+                <Route
+                  path="/dashboard"
+                  element={<PlaceholderPage title="Dashboard" phase="Fase 4" />}
+                />
+                <Route
+                  path="/budget"
+                  element={<PlaceholderPage title="Anggaran Bulanan" phase="Fase 5" />}
+                />
                 <Route path="*" element={<Navigate to="/members" replace />} />
               </Route>
             </Route>

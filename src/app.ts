@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+﻿import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import cookieParser from 'cookie-parser';
@@ -11,8 +11,11 @@ import { originCheck } from './middleware/origin-check.js';
 import { buildFeatureRegistry, type FeatureRegistry } from './modules/feature-module.js';
 import { createAuthRouter } from './modules/core/auth.routes.js';
 import { createConfigRouter } from './modules/core/config.routes.js';
+import { createExpensesRouter } from './modules/core/expenses.routes.js';
+import { createIncomesRouter } from './modules/core/incomes.routes.js';
 import { createMembersRouter } from './modules/core/members.routes.js';
 import { createOrganizationRouter } from './modules/core/organization.routes.js';
+import { createReportsRouter } from './modules/core/reports.routes.js';
 
 export function createApp(
   config: ProductConfig,
@@ -29,6 +32,9 @@ export function createApp(
   app.use('/api', createAuthRouter(config, repos));
   app.use('/api', createOrganizationRouter(repos));
   app.use('/api', createMembersRouter(config, repos));
+  app.use('/api', createIncomesRouter(config, repos));
+  app.use('/api', createExpensesRouter(config, repos));
+  app.use('/api', createReportsRouter(config, repos));
   for (const module of features.values()) app.use('/api', module.routes);
 
   // SPA (bila sudah dibangun ke dist/web): satu origin dengan API agar cookie sesi bekerja.

@@ -29,7 +29,13 @@ curl.exe -i http://localhost:3000/api/config
 
 Respons `200 OK` berisi `product`, `organization`, `features`, dan `menus` sesuai file konfigurasi produk aktif. Endpoint ini sengaja publik agar SPA dapat memuat konfigurasi sebelum login dan agar health check container tetap bekerja. Log: `docker compose logs -f app`; menghentikan: `docker compose down`.
 
-### Akun awal Fase 2
+### Fitur yang sudah tersedia (Fase 1–3)
+
+- **Fase 1:** konfigurasi produk (`/api/config`), validasi C1/C2, migrasi skema inti, health/startup.
+- **Fase 2:** login/logout sesi (cookie HttpOnly, 12 jam), ganti/reset kata sandi, manajemen Data Anggota (tambah/ubah/nonaktifkan, tanpa hapus permanen), guard peran/menu.
+- **Fase 3:** Pemasukan (`/api/incomes`), Pengeluaran (`/api/expenses`), Laporan Kas bulanan (`/api/reports/monthly`) dengan saldo kas atomik (`saldoAwal + Σpemasukan - Σpengeluaran`), penolakan `INSUFFICIENT_BALANCE`, validasi IURAN wajib anggota, serta nomor otomatis `MSK-####` / `KLR-####`.
+
+## Akun awal
 
 Saat pertama kali berjalan, aplikasi membuat tiga akun uji coba dengan kata sandi awal `KasMawa123!` (atau nilai environment `KASMAWA_SEED_PASSWORD` saat instalasi):
 

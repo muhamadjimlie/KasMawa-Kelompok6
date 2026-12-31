@@ -26,6 +26,19 @@ class FakeRepositories implements Repositories {
   sesi: Sesi[] = [];
   anggota: Anggota[] = [];
   deletedAnggota = 0;
+  // not used by Fase 2 tests but required by interface
+  client = {
+    pemasukan: { aggregate: async () => ({ _sum: { jumlahPemasukan: 0n } }) },
+    pengeluaran: { aggregate: async () => ({ _sum: { jumlahPengeluaran: 0n } }) },
+  } as never;
+  incomes = {
+    findMany: async () => ({ data: [], total: 0 }),
+    findById: async () => null,
+  } as Repositories['incomes'];
+  expenses = {
+    findMany: async () => ({ data: [], total: 0 }),
+    findById: async () => null,
+  } as Repositories['expenses'];
 
   private akunId = 1n;
   private anggotaId = 1n;

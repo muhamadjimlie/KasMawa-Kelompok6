@@ -1,4 +1,4 @@
-export type Peran = 'BENDAHARA' | 'KETUA' | 'ANGGOTA';
+﻿export type Peran = 'BENDAHARA' | 'KETUA' | 'ANGGOTA';
 
 export type MenuKey =
   | 'DASHBOARD'
@@ -59,6 +59,50 @@ export interface AccountSummary {
 export interface ApiErrorBody {
   error: string;
   message: string;
+}
+
+export type SumberPemasukan = 'IURAN' | 'SPONSOR' | 'DANUS' | 'LAINNYA';
+
+export interface Income {
+  id: number;
+  nomorPemasukan: string;
+  tanggalPemasukan: string;
+  jumlahPemasukan: number;
+  sumber: SumberPemasukan;
+  keterangan: string | null;
+  anggotaId: number | null;
+  anggota: { id: number; namaAnggota: string } | null;
+}
+
+export interface Expense {
+  id: number;
+  nomorPengeluaran: string;
+  tanggalPengeluaran: string;
+  jumlahPengeluaran: number;
+  keperluan: string;
+  anggotaId: number;
+  anggota: { id: number; namaAnggota: string };
+}
+
+export interface ReportRow {
+  tanggal: string;
+  jenis: 'PEMASUKAN' | 'PENGELUARAN';
+  nomor: string;
+  keterangan: string;
+  sumber: SumberPemasukan | null;
+  anggota: string | null;
+  jumlah: number;
+  saldoBerjalan: number;
+}
+
+export interface MonthlyReport {
+  bulan: string;
+  saldoAwal: number;
+  totalPemasukan: number;
+  totalPengeluaran: number;
+  saldoAkhir: number;
+  rincianPemasukanPerSumber: Record<SumberPemasukan, number>;
+  transaksi: ReportRow[];
 }
 
 export const MENU_META: Record<MenuKey, { label: string; path: string }> = {
