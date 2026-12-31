@@ -1,14 +1,23 @@
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import cookieParser from 'cookie-parser';
 import express, { type Express } from 'express';
 import type { ProductConfig } from './config/schema.js';
+import { createPrismaClient } from './db/client.js';
+import { createRepositories, type Repositories } from './db/repositories.js';
 import { errorHandler, notFoundHandler } from './errors/error-handler.js';
 import { originCheck } from './middleware/origin-check.js';
 import { buildFeatureRegistry, type FeatureRegistry } from './modules/feature-module.js';
+import { createAuthRouter } from './modules/core/auth.routes.js';
 import { createConfigRouter } from './modules/core/config.routes.js';
+import { createMembersRouter } from './modules/core/members.routes.js';
+import { createOrganizationRouter } from './modules/core/organization.routes.js';
 
 export function createApp(
   config: ProductConfig,
   features: FeatureRegistry = buildFeatureRegistry(config),
+  repos: Repositories = createRepositories(createPrismaClient()),
 ): Express {
   const app = express();
   app.disable('x-powered-by');
@@ -17,7 +26,23 @@ export function createApp(
   app.use(originCheck());
 
   app.use('/api', createConfigRouter(config));
+  app.use('/api', createAuthRouter(config, repos));
+  app.use('/api', createOrganizationRouter(repos));
+  app.use('/api', createMembersRouter(config, repos));
   for (const module of features.values()) app.use('/api', module.routes);
+
+  // SPA (bila sudah dibangun ke dist/web): satu origin dengan API agar cookie sesi bekerja.
+  const webDist = fileURLToPath(new URL('../dist/web', import.meta.url));
+  if (existsSync(webDist)) {
+    app.use(express.static(webDist));
+    app.get('*', (req, res, next) => {
+      if (req.path === '/api' || req.path.startsWith('/api/')) {
+        next();
+        return;
+      }
+      res.sendFile(path.join(webDist, 'index.html'));
+    });
+  }
 
   app.use(notFoundHandler);
   app.use(errorHandler);

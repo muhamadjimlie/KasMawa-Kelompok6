@@ -11,10 +11,11 @@ COPY package*.json ./
 RUN --mount=type=secret,id=npmcache,target=/tmp/npmcache,required=false \
     if [ -d /tmp/npmcache ]; then cp -a /tmp/npmcache/. /root/.npm/; fi && \
     npm ci --prefer-offline --no-audit --no-fund
-COPY tsconfig.json ./
+COPY tsconfig.json tsconfig.web.json vite.config.ts vitest.web.config.ts tailwind.config.cjs postcss.config.cjs ./
 COPY prisma ./prisma
 RUN npx prisma generate
 COPY src ./src
+COPY web ./web
 RUN npm run build
 
 FROM node:20-alpine AS runtime

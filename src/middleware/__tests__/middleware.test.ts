@@ -6,7 +6,7 @@ import { errorHandler, notFoundHandler } from '../../errors/error-handler.js';
 import { redact } from '../../logging/logger.js';
 import { buildMenus } from '../../config/menus.js';
 import { validateFeatureModel } from '../../config/validator.js';
-import { requireAuth, SESSION_COOKIE } from '../require-auth.js';
+import { createRequireAuth, SESSION_COOKIE } from '../require-auth.js';
 import { requireRole } from '../require-role.js';
 import { isFeatureActive, requireFeature } from '../require-feature.js';
 import { originCheck } from '../origin-check.js';
@@ -33,6 +33,24 @@ function testApp(setup: (app: express.Express) => void): express.Express {
 
 describe('Middleware Fase 1', () => {
   it('requireAuth menolak permintaan tanpa cookie kasmawa_session', async () => {
+    const requireAuth = createRequireAuth({
+      findSesiById: async (id) =>
+        id === 'token-uji'
+          ? {
+              id,
+              akunId: 1n,
+              createdAt: new Date(),
+              expiresAt: new Date(Date.now() + 60_000),
+            }
+          : null,
+      findAkunById: async (id) => ({
+        id,
+        email: 'bendahara@kasmawa.test',
+        passwordHash: '',
+        peran: 'BENDAHARA',
+        organisasiId: 1n,
+      }),
+    } as never);
     const app = testApp((a) =>
       a.get('/protected', requireAuth, (_req, res) => res.sendStatus(200)),
     );

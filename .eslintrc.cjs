@@ -6,6 +6,13 @@ module.exports = {
   plugins: ['@typescript-eslint'],
   extends: ['eslint:recommended', 'plugin:@typescript-eslint/recommended', 'prettier'],
   ignorePatterns: ['dist/', 'coverage/', 'node_modules/'],
+  overrides: [
+    {
+      files: ['web/**/*.{ts,tsx}', 'vite.config.ts', 'vitest.web.config.ts'],
+      env: { browser: true, node: true },
+      parserOptions: { ecmaFeatures: { jsx: true } },
+    },
+  ],
   rules: {
     '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
   },

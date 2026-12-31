@@ -1,4 +1,4 @@
-import type { PrismaClient } from '@prisma/client';
+import type { Organisasi, PrismaClient } from '@prisma/client';
 import type { ProductConfig } from '../config/schema.js';
 import { createPrismaClient } from './client.js';
 
@@ -6,7 +6,7 @@ import { createPrismaClient } from './client.js';
 export async function ensureOrganization(
   config: ProductConfig,
   client: PrismaClient = createPrismaClient(),
-): Promise<void> {
+): Promise<Organisasi> {
   const existing = await client.organisasi.findFirst({ where: {} });
   if (existing) {
     if (existing.kode !== config.organization.code) {
@@ -14,17 +14,16 @@ export async function ensureOrganization(
         `Organisasi terdaftar dengan kode ${existing.kode}, tidak sama dengan konfigurasi ${config.organization.code}`,
       );
     }
-    await client.organisasi.update({
+    return client.organisasi.update({
       where: { id: existing.id },
       data: {
         nama: config.organization.name,
         saldoAwal: config.organization.openingBalance,
       },
     });
-    return;
   }
 
-  await client.organisasi.create({
+  return client.organisasi.create({
     data: {
       nama: config.organization.name,
       kode: config.organization.code,
